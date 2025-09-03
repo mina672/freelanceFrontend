@@ -1,0 +1,62 @@
+<!-- Navbar Component -->
+<app-navbar></app-navbar>
+
+<div class="container">
+    <div class="login-card">
+        <div class="header">
+            <h1>Welcome Back</h1>
+            <p>Sign in to your account</p>
+        </div>
+
+        <form class="login-form" (ngSubmit)="onLogin()">
+            <div class="form-group">
+                <label for="email">Email Address</label>
+                <input 
+                    type="email" 
+                    id="email" 
+                    name="email" 
+                    [(ngModel)]="loginData.email"
+                    placeholder="your@email.com"
+                    required>
+            </div>
+
+            <div class="form-group">
+                <label for="password">Password</label>
+                <input 
+                    type="password" 
+                    id="password" 
+                    name="password" 
+                    [(ngModel)]="loginData.password"
+                    placeholder="Enter your password"
+                    required>
+            </div>
+
+            <div class="form-options">
+                <label class="remember-me">
+                    <input type="checkbox" [(ngModel)]="loginData.rememberMe" name="rememberMe">
+                    <span class="checkmark"></span>
+                    Remember me
+                </label>
+                <a href="#" class="forgot-password">Forgot password?</a>
+            </div>
+
+            <button type="submit" class="login-btn" [disabled]="!isFormValid()">
+                <i class="fas fa-sign-in-alt"></i>
+                Sign In
+            </button>
+
+            <div class="divider">
+                <span>or</span>
+            </div>
+
+            <button type="button" class="google-login-btn" (click)="loginWithGoogle()">
+                <i class="fab fa-google"></i>
+                Continue with Google
+            </button>
+
+            <div class="signup-link">
+                <p>Don't have an account? <a href="/signup">Sign up here</a></p>
+            </div>
+        </form>
+    </div>
+</div>

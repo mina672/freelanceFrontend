@@ -1,0 +1,350 @@
+<div class="dashboard-container">
+  <!-- Header Section -->
+  <div class="page-header">
+    <h1><i class="fas fa-tachometer-alt"></i> Admin Dashboard</h1>
+    <p>Manage local guide applications and platform overview</p>
+  </div>
+
+  <!-- Statistics Cards -->
+  <div class="stats-grid">
+    <div class="stat-card pending">
+      <div class="stat-icon">
+        <i class="fas fa-clock"></i>
+      </div>
+      <div class="stat-content">
+        <h3>{{ pendingCount }}</h3>
+        <p>Pending Applications</p>
+      </div>
+    </div>
+    <div class="stat-card approved">
+      <div class="stat-icon">
+        <i class="fas fa-check-circle"></i>
+      </div>
+      <div class="stat-content">
+        <h3>{{ approvedCount }}</h3>
+        <p>Approved Guides</p>
+      </div>
+    </div>
+    <div class="stat-card rejected">
+      <div class="stat-icon">
+        <i class="fas fa-times-circle"></i>
+      </div>
+      <div class="stat-content">
+        <h3>{{ rejectedCount }}</h3>
+        <p>Rejected Applications</p>
+      </div>
+    </div>
+  </div>
+
+  <!-- Filters Section -->
+  <div class="filters-container">
+    <div class="filters-header">
+      <h3><i class="fas fa-filter"></i> Filter Applications</h3>
+      <button class="clear-filters-btn" (click)="clearFilters()" *ngIf="selectedStatus !== 'all'">
+        <i class="fas fa-times"></i> Clear Filter
+      </button>
+    </div>
+    
+    <div class="filters-grid">
+      <!-- Status Filter -->
+      <div class="filter-group">
+        <label for="status">Status</label>
+        <select id="status" [(ngModel)]="selectedStatus" (change)="applyFilters()">
+          <option value="all">All Statuses</option>
+          <option value="pending">Pending</option>
+          <option value="approved">Approved</option>
+          <option value="rejected">Rejected</option>
+        </select>
+      </div>
+    </div>
+  </div>
+
+  <!-- Loading State -->
+  <div class="loading-container" *ngIf="loading">
+    <div class="spinner"></div>
+    <p>Loading applications...</p>
+  </div>
+
+  <!-- Profiles Grid -->
+  <div class="profiles-grid" *ngIf="!loading">
+    <div class="profile-card" 
+         *ngFor="let profile of paginatedProfiles; trackBy: trackByProfileId"
+         [class.new-profile]="profile.isNew"
+         [class.new-profile-animation]="profile.showNewAnimation">
+      
+      <!-- NEW Badge for SSE profiles -->
+      <div class="new-badge" *ngIf="profile.isNew">
+        <span>NEW</span>
+        <i class="fas fa-sparkles"></i>
+      </div>
+
+      <!-- Status Badge -->
+      <div class="status-badge" [ngClass]="getStatusBadgeClass(profile.approvalStatus)">
+        <i class="fas fa-clock" *ngIf="profile.approvalStatus === 'PENDING'"></i>
+        <i class="fas fa-check" *ngIf="profile.approvalStatus === 'APPROVED'"></i>
+        <i class="fas fa-times" *ngIf="profile.approvalStatus === 'REJECTED'"></i>
+        {{ profile.approvalStatus | titlecase }}
+      </div>
+
+      <!-- Cover Image -->
+      <div class="profile-cover" [style.background-image]="'url(' + profile.banner + ')'" (click)="openGalleryWithImage(profile, profile.banner)" role="button" tabindex="0">
+        <div class="profile-overlay">
+          <div class="profile-photo">
+            <img [src]="profile.photo" [alt]="profile.name + ' Photo'" (click)="openGalleryWithImage(profile, profile.photo)" />
+          </div>
+        </div>
+      </div>
+
+      <!-- Profile Info -->
+      <div class="profile-info">
+        <div class="profile-header">
+          <h3>{{ profile.name }}</h3>
+        </div>
+
+        <p class="headline">{{ profile.headline }}</p>
+        <p class="about-me">{{ profile.aboutMe }}</p>
+        
+        <div class="profile-details">
+          <div class="detail-item">
+            <i class="fas fa-map-marker-alt"></i>
+            <span>{{ getProfileLocation(profile) }}</span>
+          </div>
+          
+          <div class="detail-item">
+            <i class="fas fa-tag"></i>
+            <span>{{ getProfileCategories(profile).join(', ') || 'No categories' }}</span>
+          </div>
+          
+          <div class="detail-item">
+            <i class="fas fa-calendar"></i>
+            <span>Applied: {{ formatDate(profile.submissionDate) }}</span>
+          </div>
+        </div>
+
+        <!-- Languages -->
+        <div class="languages">
+          <span class="language" *ngFor="let language of getProfileLanguages(profile)">
+            {{ getLanguageFlag(language) }} {{ language }}
+          </span>
+        </div>
+
+        <!-- Skills -->
+        <div class="specialties">
+          <span class="specialty" *ngFor="let skill of getProfileSkills(profile)">
+            {{ skill }}
+          </span>
+        </div>
+
+        <!-- Media Gallery -->
+        <div class="media-gallery" *ngIf="profile.medias && profile.medias.length > 0">
+          <label class="media-label">Media:</label>
+          <div class="media-list">
+            <button type="button" *ngFor="let m of profile.medias; let i = index" class="media-thumb" (click)="openGallery(profile, i)" title="{{ m.description || 'Open image' }}">
+              <img [src]="m.path" [alt]="profile.name + ' media'" />
+            </button>
+          </div>
+        </div>
+
+        <!-- Rejection Reason (if rejected) -->
+        <div class="rejection-reason" *ngIf="profile.approvalStatus === 'REJECTED' && profile.rejectionReason">
+          <i class="fas fa-exclamation-triangle"></i>
+          <strong>Rejection Reason:</strong> {{ profile.rejectionReason }}
+        </div>
+
+        <!-- Admin Notes (if any) -->
+        <div class="admin-notes" *ngIf="profile.adminNotes">
+          <i class="fas fa-sticky-note"></i>
+          <strong>Admin Notes:</strong> {{ profile.adminNotes }}
+        </div>
+      </div>
+
+      <!-- Action Buttons -->
+      <div class="profile-actions">
+        <ng-container *ngIf="profile.approvalStatus === 'PENDING'">
+          <button class="btn btn-approve" (click)="openApprovalModal(profile)">
+            <i class="fas fa-check"></i> Approve
+          </button>
+          <button class="btn btn-reject" (click)="openRejectionModal(profile)">
+            <i class="fas fa-times"></i> Reject
+          </button>
+        </ng-container>
+        
+        <ng-container *ngIf="profile.approvalStatus === 'APPROVED'">
+          <button class="btn btn-view" disabled>
+            <i class="fas fa-eye"></i> Approved on {{ formatDate(profile.approvalDate) }}
+          </button>
+          <button class="btn btn-reject" (click)="openRejectionModal(profile)">
+            <i class="fas fa-times"></i> Reject
+          </button>
+        </ng-container>
+        
+        <ng-container *ngIf="profile.approvalStatus === 'REJECTED'">
+          <button class="btn btn-reconsider" (click)="openApprovalModal(profile)">
+            <i class="fas fa-redo"></i> Reconsider
+          </button>
+        </ng-container>
+      </div>
+    </div>
+  </div>
+
+  <!-- Empty State -->
+  <div class="empty-state" *ngIf="!loading && paginatedProfiles.length === 0">
+    <i class="fas fa-search"></i>
+    <h3>No applications found</h3>
+    <p>Try adjusting your filters to see more results.</p>
+  </div>
+
+  <!-- Pagination -->
+  <div class="pagination-container" *ngIf="!loading && totalPages > 1">
+    <div class="pagination">
+      <button 
+        class="page-btn" 
+        [disabled]="currentPage === 1"
+        (click)="goToPage(currentPage - 1)">
+        <i class="fas fa-chevron-left"></i>
+      </button>
+      
+      <button 
+        *ngFor="let page of getPageNumbers()"
+        class="page-btn"
+        [class.active]="page === currentPage"
+        (click)="goToPage(page)">
+        {{ page }}
+      </button>
+      
+      <button 
+        class="page-btn"
+        [disabled]="currentPage === totalPages"
+        (click)="goToPage(currentPage + 1)">
+        <i class="fas fa-chevron-right"></i>
+      </button>
+    </div>
+    
+    <div class="pagination-info">
+      Showing {{ ((currentPage - 1) * profilesPerPage) + 1 }} - 
+      {{ Math.min(currentPage * profilesPerPage, filteredProfiles.length) }} 
+      of {{ filteredProfiles.length }} applications
+    </div>
+  </div>
+</div>
+
+<!-- Toast Notifications -->
+<div class="toast-container">
+  <div *ngFor="let toast of toasts" 
+       class="toast" 
+       [class.show]="toast.show"
+       [ngClass]="toast.type">
+    <div class="toast-icon">
+      <i *ngIf="toast.type === 'success'" class="fas fa-check"></i>
+      <i *ngIf="toast.type === 'info'" class="fas fa-info"></i>
+      <i *ngIf="toast.type === 'warning'" class="fas fa-exclamation"></i>
+      <i *ngIf="toast.type === 'error'" class="fas fa-times"></i>
+    </div>
+    <div class="toast-message">{{ toast.message }}</div>
+    <button class="toast-close" (click)="removeToast(toast.id)">
+      <i class="fas fa-times"></i>
+    </button>
+  </div>
+</div>
+
+<!-- Gallery Modal / Lightbox -->
+<div class="gallery-overlay" *ngIf="showGalleryModal" (click)="closeGallery()">
+  <div class="gallery-modal" (click)="$event.stopPropagation()">
+    <button class="gallery-close" (click)="closeGallery()">✕</button>
+    <button class="gallery-prev" (click)="prevGalleryImage()">‹</button>
+    <div class="gallery-content">
+      <img *ngIf="galleryImages.length" [src]="galleryImages[currentGalleryIndex].path" [alt]="galleryImages[currentGalleryIndex].description || 'media'" />
+      <div class="gallery-caption">{{ galleryImages[currentGalleryIndex].description }}</div>
+    </div>
+    <button class="gallery-next" (click)="nextGalleryImage()">›</button>
+  </div>
+</div>
+
+<!-- Approval Modal -->
+<div class="modal-overlay" *ngIf="showApprovalModal" (click)="closeModals()">
+  <div class="modal" (click)="$event.stopPropagation()">
+    <div class="modal-header">
+      <h3><i class="fas fa-check-circle"></i> Approve Application</h3>
+      <button class="close-btn" (click)="closeModals()">
+        <i class="fas fa-times"></i>
+      </button>
+    </div>
+    
+    <div class="modal-body">
+      <div class="profile-summary" *ngIf="selectedProfile">
+        <img [src]="selectedProfile.photo" [alt]="selectedProfile.name">
+        <div>
+          <h4>{{ selectedProfile.name }}</h4>
+          <p>{{ selectedProfile.headline }}</p>
+        </div>
+      </div>
+      
+      <div class="form-group">
+        <label for="adminNotes">Admin Notes (Optional)</label>
+        <textarea 
+          id="adminNotes"
+          [(ngModel)]="adminNotes"
+          placeholder="Add any notes about this approval..."
+          rows="3"></textarea>
+      </div>
+    </div>
+    
+    <div class="modal-actions">
+      <button class="btn btn-secondary" (click)="closeModals()">Cancel</button>
+      <button class="btn btn-approve" (click)="approveProfile()">
+        <i class="fas fa-check"></i> Approve Application
+      </button>
+    </div>
+  </div>
+</div>
+
+<!-- Rejection Modal -->
+<div class="modal-overlay" *ngIf="showRejectionModal" (click)="closeModals()">
+  <div class="modal" (click)="$event.stopPropagation()">
+    <div class="modal-header">
+      <h3><i class="fas fa-times-circle"></i> Reject Application</h3>
+      <button class="close-btn" (click)="closeModals()">
+        <i class="fas fa-times"></i>
+      </button>
+    </div>
+    
+    <div class="modal-body">
+      <div class="profile-summary" *ngIf="selectedProfile">
+        <img [src]="selectedProfile.photo" [alt]="selectedProfile.name">
+        <div>
+          <h4>{{ selectedProfile.name }}</h4>
+          <p>{{ selectedProfile.headline }}</p>
+        </div>
+      </div>
+      
+      <div class="form-group">
+        <label for="rejectionReason">Rejection Reason *</label>
+        <textarea 
+          id="rejectionReason"
+          [(ngModel)]="rejectionReason"
+          placeholder="Please provide a reason for rejection..."
+          rows="3"
+          required></textarea>
+      </div>
+      
+      <div class="form-group">
+        <label for="adminNotesReject">Admin Notes (Optional)</label>
+        <textarea 
+          id="adminNotesReject"
+          [(ngModel)]="adminNotes"
+          placeholder="Add any additional notes..."
+          rows="2"></textarea>
+      </div>
+    </div>
+    
+    <div class="modal-actions">
+      <button class="btn btn-secondary" (click)="closeModals()">Cancel</button>
+      <button 
+        class="btn btn-reject" 
+        (click)="rejectProfile()"
+        [disabled]="!rejectionReason.trim()">
+        <i class="fas fa-times"></i> Reject Application
+      </button>
+    </div>
+  </div>
+</div>

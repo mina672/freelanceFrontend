@@ -1,0 +1,97 @@
+/* You can add global styles to this file, and also import other style files */
+:root {
+  --sand-beige: #F8F5F1;
+  --terra-cotta: #E07A5F;
+  --terra-cotta-dark: #C6654D;
+  --text-primary: #333333;
+  --text-secondary: #666666;
+  --white: #FFFFFF;
+  --shadow-light: rgba(0, 0, 0, 0.1);
+  --transition-smooth: all 0.3s ease-in-out;
+  --transition-fast: all 0.2s ease-in-out;
+}
+
+/* Global Background Styling */
+body {
+  margin: 0;
+  padding: 0;
+  min-height: 100vh;
+  background: linear-gradient(135deg, #F8F5F1 0%, #F2EDE7 25%, #F8F5F1 50%, #F5F0EB 75%, #F8F5F1 100%);
+  background-attachment: fixed;
+  position: relative;
+}
+
+/* Subtle pattern overlay */
+body::before {
+  content: '';
+  position: fixed;
+  top: 0;
+  left: 0;
+  width: 100%;
+  height: 100%;
+  background-image: 
+    radial-gradient(circle at 25% 25%, rgba(224, 122, 95, 0.03) 0%, transparent 50%),
+    radial-gradient(circle at 75% 75%, rgba(224, 122, 95, 0.02) 0%, transparent 50%),
+    radial-gradient(circle at 50% 50%, rgba(224, 122, 95, 0.01) 0%, transparent 50%);
+  background-size: 400px 400px, 300px 300px, 600px 600px;
+  background-position: 0 0, 100px 100px, 200px 200px;
+  pointer-events: none;
+  z-index: -1;
+}
+
+/* Enhanced card backgrounds for better contrast */
+.signup-card,
+.login-card,
+.guide-card,
+.discover-card {
+  background: rgba(255, 255, 255, 0.95) !important;
+  backdrop-filter: blur(10px);
+  border: 1px solid rgba(255, 255, 255, 0.2) !important;
+}
+
+/* Alternative dotted pattern (uncomment to use instead) */
+/*
+body::after {
+  content: '';
+  position: fixed;
+  top: 0;
+  left: 0;
+  width: 100%;
+  height: 100%;
+  background-image: radial-gradient(circle, rgba(224, 122, 95, 0.05) 1px, transparent 1px);
+  background-size: 40px 40px;
+  background-position: 0 0, 20px 20px;
+  pointer-events: none;
+  z-index: -1;
+}
+*/
+
+/* Ensure content is properly layered */
+* {
+  position: relative;
+  z-index: 1;
+}
+
+/* Override for specific elements that need to be on top */
+.navbar,
+.modal,
+.dropdown,
+.tooltip {
+  z-index: 1000 !important;
+}
+
+/* Smooth animations for background transitions */
+@media (prefers-reduced-motion: no-preference) {
+  body {
+    animation: subtleShift 20s ease-in-out infinite;
+  }
+}
+
+@keyframes subtleShift {
+  0%, 100% {
+    background-position: 0% 0%, 100% 100%, 50% 50%;
+  }
+  50% {
+    background-position: 100% 100%, 0% 0%, 25% 75%;
+  }
+}

@@ -1,0 +1,242 @@
+
+    <div class="container">
+        <!-- Congratulations Message -->
+        <div class="congratulations-overlay" *ngIf="showCongratulations">
+            <div class="congratulations-card">
+                <div class="success-icon">
+                    <i class="fas fa-check-circle"></i>
+                </div>
+                <h2>Congratulations!</h2>
+                <p>Your account has been created successfully.</p>
+                <p>You will be redirected to your profile in a moment...</p>
+                <button type="button" class="go-to-profile-btn" (click)="goToProfile()">
+                    Go to Profile Now
+                </button>
+            </div>
+        </div>
+
+        <div class="signup-card" [class.hidden]="showCongratulations">
+            <div class="header">
+                <h1>Join us</h1>
+               
+            </div>
+
+            <!-- Progress Indicator -->
+            <div class="progress-indicator">
+                <div class="step" [class.active]="currentStep >= 1" [class.completed]="currentStep > 1">
+                    <span>1</span>
+                    <p>Basic Info</p>
+                </div>
+                <div class="step" [class.active]="currentStep >= 2" [class.completed]="currentStep > 2">
+                    <span>2</span>
+                    <p>Location & Language</p>
+                </div>
+                <div class="step" [class.active]="currentStep >= 3" [class.completed]="currentStep > 3">
+                    <span>3</span>
+                    <p>Skills</p>
+                </div>
+                <div class="step" [class.active]="currentStep >= 4" [class.completed]="currentStep > 4">
+                    <span>4</span>
+                    <p>Interests</p>
+                </div>
+            </div>
+
+            <form class="signup-form" (ngSubmit)="onSubmit()">
+                
+                <!-- Step 1: Basic Information -->
+                <div class="section" *ngIf="currentStep === 1">
+                    <h2><i class="fas fa-user"></i> Basic Information</h2>
+                    
+                    <div class="form-group">
+                        <label for="name">First Name *</label>
+                        <input 
+                            type="text" 
+                            id="name" 
+                            name="name" 
+                            [(ngModel)]="formData.name"
+                            required>
+                    </div>
+<div class="form-group">
+    <label for="profilePhoto">Profile Photo *</label>
+    <div class="file-upload">
+        <input type="file" id="profilePhoto" name="profilePhoto" accept="image/*" (change)="onProfilePhotoChange($event)">
+        <label class="upload-placeholder" for="profilePhoto">
+            <i class="fas fa-camera"></i>
+            <span>{{formData.photo ? formData.photo.name : 'Upload Photo'}}</span>
+        </label>
+    </div>
+</div>
+
+                    <div class="form-group">
+                        <label for="bannerImage">Banner Image *</label>
+                        <div class="file-upload">
+                            <input type="file" id="bannerImage" name="bannerImage" accept="image/*" (change)="onBannerImageChange($event)">
+                            <label class="upload-placeholder" for="bannerImage">
+                                <i class="fas fa-image"></i>
+                                <span>{{formData.banner ? formData.banner.name : 'Upload Banner'}}</span>
+                            </label>
+                        </div>
+                    </div>
+
+                    <div class="form-group">
+                        <label for="headline">Headline *</label>
+                        <input type="text" id="headline" name="headline" [(ngModel)]="formData.headline" placeholder="Short bio or tagline" required>
+                    </div>
+
+                    <div class="form-group">
+                        <label for="aboutMe">About Me *</label>
+                        <textarea id="aboutMe" name="aboutMe" [(ngModel)]="formData.aboutMe" rows="4" placeholder="Tell us about yourself" required></textarea>
+                    </div>
+
+                    <div class="form-actions">
+                        <button type="button" class="next-btn" [disabled]="!isStep1Valid()" (click)="nextStep()">
+                            Next <i class="fas fa-arrow-right"></i>
+                        </button>
+                    </div>
+                </div>
+
+                <!-- Step 2: Location & Language -->
+                <div class="section" *ngIf="currentStep === 2">
+                    <h2><i class="fas fa-globe"></i> Location & Language</h2>
+                    
+                    <div class="form-group">
+                        <label for="language">Language *</label>
+                        <select id="language" name="language" [(ngModel)]="formData.languages" multiple required>
+                            <option value="">Select Language</option>
+                            <option value="English">🇺🇸 English</option>
+                            <option value="French">🇫🇷 French</option>
+                            <option value="Spanish">🇪🇸 Spanish</option>
+                            <option value="German">🇩🇪 German</option>
+                            <option value="Italian">🇮🇹 Italian</option>
+                            <option value="Arabic">🇹🇳 Arabic</option>
+                        </select>
+                    </div>
+
+                    <div class="form-group">
+                        <label for="location">Location *</label>
+                        <select id="location" name="location" [(ngModel)]="formData.locations" required>
+                            <option value="">Select Location</option>
+                            <option *ngFor="let location of TUNISIA_GOVERNORATES" [value]="location">{{location}}</option>
+                        </select>   
+                       </div>
+
+                    <!-- Media Gallery -->
+                    <div class="form-group">
+                        <label>Media Gallery (Max 6)</label>
+                        
+                        <div class="media-gallery">
+                            <div class="media-items">
+                                <div class="media-item" *ngFor="let media of formData.medias; let i = index">
+                                    <div class="media-preview">
+                                        <img [src]="media.file | filePreview" alt="Preview">
+                                        <button type="button" class="remove-media" (click)="removeMedia(i)">×</button>
+                                    </div>
+                                    <input type="text" 
+                                           placeholder="Description (optional)" 
+                                           [value]="media.description"
+                                           (input)="updateMediaDescription(i, $any($event.target).value)"
+                                           class="media-desc">
+                                </div>
+                            </div>
+                            
+                            <div class="add-media" *ngIf="formData.medias.length < 6">
+                                <input type="file" 
+                                       id="addMedia" 
+                                       accept="image/*" 
+                                       (change)="onMediaAdd($event)"
+                                       style="display: none;">
+                                <label for="addMedia" class="add-media-btn">
+                                    <i class="fas fa-plus"></i>
+                                    Add Image
+                                </label>
+                            </div>
+                        </div>
+                    </div>
+
+                    <div class="form-actions">
+                        <button type="button" class="back-btn" (click)="prevStep()">
+                            <i class="fas fa-arrow-left"></i> Back
+                        </button>
+                        <button type="button" class="next-btn" [disabled]="!isStep2Valid()" (click)="nextStep()">
+                            Next <i class="fas fa-arrow-right"></i>
+                        </button>
+                    </div>
+                </div>
+
+                <!-- Step 3: Skills -->
+                <div class="section" *ngIf="currentStep === 3">
+                    <h2><i class="fas fa-tools"></i> Skills</h2>
+                    
+                    <div class="skills-container">
+                        <div class="form-group">
+                            <label for="skill-input">Add Skills</label>
+                            <div class="skill-input-group">
+                                <input type="text" id="skill-input" #skillInput placeholder="e.g., Java, Photography, Cooking">
+                                <button type="button" class="add-skill-btn" (click)="addSkill(skillInput.value); skillInput.value=''" [disabled]="!skillInput.value">
+                                    <i class="fas fa-plus"></i>
+                                </button>
+                            </div>
+                        </div>
+                        
+                        <div class="skills-list" *ngIf="formData.skills.length > 0">
+                            <span class="skill-tag" *ngFor="let skill of formData.skills">
+                                {{skill}}
+                                <button type="button" class="remove-skill" (click)="removeSkill(skill)">×</button>
+                            </span>
+                        </div>
+                        
+                        <p class="help-text" *ngIf="formData.skills.length === 0">
+                            Add skills that showcase your expertise and interests
+                        </p>
+                    </div>
+
+                    <div class="form-actions">
+                        <button type="button" class="back-btn" (click)="prevStep()">
+                            <i class="fas fa-arrow-left"></i> Back
+                        </button>
+                        <button type="button" class="next-btn" (click)="nextStep()">
+                            Next <i class="fas fa-arrow-right"></i>
+                        </button>
+                    </div>
+                </div>
+
+                <!-- Step 4: Interests -->
+                <div class="section" *ngIf="currentStep === 4">
+                    <h2><i class="fas fa-heart"></i> Interests</h2>
+                    
+                    <p class="help-text">Select your interests to connect with like-minded people</p>
+                    
+                    <div class="interests-grid">
+                        <div class="interest-tag" *ngFor="let interest of availableInterests">
+                            <input type="checkbox" 
+                                   [id]="interest.id" 
+                                   [checked]="isCategorySelected(interest.value)"
+                                   (change)="toggleInterest(interest.value)">
+                            <label [for]="interest.id">{{interest.label}}</label>
+                        </div>
+                    </div>
+
+                    <div class="selected-interests" *ngIf="formData.categories.length > 0">
+                        <h3>Selected Interests ({{formData.categories.length}})</h3>
+                        <div class="selected-list">
+                            <span class="selected-tag" *ngFor="let interest of formData.categories">
+                                {{interest}}
+                            </span>
+                        </div>
+                    </div>
+
+                    <div class="form-actions">
+                        <button type="button" class="back-btn" (click)="prevStep()">
+                            <i class="fas fa-arrow-left"></i> Back
+                        </button>
+                        <button type="submit" class="finish-btn">
+                            <i class="fas fa-user-plus"></i>
+                            Finish & Create Account
+                        </button>
+                    </div>
+                </div>
+
+            </form>
+        </div>
+    </div>
+

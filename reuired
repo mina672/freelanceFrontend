@@ -1,0 +1,57 @@
+Here’s a clean and precise way you can explain this to an AI so it understands exactly what to build for your sign-up flow:
+
+Sign-Up Flow Specification
+
+Step 1 – Basic Info
+
+Fields:
+
+First Name (text input)
+
+Profile Photo (image upload)
+
+Banner Image (image upload)
+
+Headline (short text input)
+
+About Me (multi-line textarea)
+
+Button:
+
+Initially disabled until all above fields are filled.
+
+When clicked, goes to Step 2.
+
+Step 2 – Location & Language
+
+Fields:
+
+Language (dropdown – required)
+
+Location (text input, example: “Tunis, Tunisia”)
+
+Media Gallery:
+
+Max 6 images allowed.
+
+Instead of 6 separate file inputs, have one “+ Add Image” button that lets the user pick an image and add it to the gallery.
+
+For each image: allow optional description input.
+
+Step 3 – Skills
+
+Let the user list skills (chips/tags style).
+
+Step 4 – Interests
+
+Multi-select interests from a predefined list.
+
+Design Requirements
+
+Mobile-first / phone-friendly responsive design.
+
+Clear visual separation between steps.
+
+Progress indicator showing which step the user is on.
+
+Buttons: “Next”, “Back”, “Finish”.

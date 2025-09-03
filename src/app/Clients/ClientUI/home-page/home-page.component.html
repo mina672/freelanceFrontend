@@ -1,0 +1,419 @@
+<app-navbar></app-navbar>
+
+<div class="home-page">
+  <!-- Main Layout -->
+  <div class="main-content">
+    
+    <!-- Discover Tunisia Section - Moved to Top -->
+    <div class="discover-section">
+      <div class="micro-card discover-card reveal-card">
+        <div class="micro-header">
+          <div class="micro-icon pulse-animation">
+            <i class="fas fa-compass"></i>
+          </div>
+          <h3>Discover Tunisia</h3>
+          <button 
+            class="clear-all-btn" 
+            (click)="clearFilters()" 
+            *ngIf="hasActiveFilters()">
+            Clear All
+          </button>
+        </div>
+
+        <div class="discover-grid">
+          <!-- Gouvernement Selection -->
+          <div class="filter-group">
+            <label class="filter-label">
+              <i class="fas fa-map-marked-alt"></i>
+              Gouvernement
+            </label>
+            <select 
+              [(ngModel)]="selectedGouvernement" 
+              (change)="applyFilters()" 
+              class="gouvernement-select">
+              <option value="">All Gouvernements</option>
+              <option *ngFor="let gov of gouvernements" [value]="gov">{{gov}}</option>
+            </select>
+          </div>
+
+          <!-- Experience Type -->
+          <div class="filter-group">
+            <label class="filter-label">
+              <i class="fas fa-star"></i>
+              Experience Type
+            </label>
+            <select 
+              [(ngModel)]="selectedCategory" 
+              (change)="applyFilters()" 
+              class="experience-select">
+              <option value="">All Experiences</option>
+              <option value="Culture">Cultural Tours</option>
+              <option value="Food">Culinary Tours</option>
+              <option value="Art">Art & Heritage</option>
+              <option value="Outdoor">Adventure & Outdoor</option>
+              <option value="Walking">Walking Tours</option>
+              <option value="Photography">Photography</option>
+              <option value="History">Historical Tours</option>
+            </select>
+          </div>
+
+          <!-- Price Range -->
+          <div class="filter-group">
+            <label class="filter-label">
+              <i class="fas fa-dollar-sign"></i>
+              Price Range: ${{selectedMinPrice}} - ${{selectedMaxPrice}}/hour
+            </label>
+            <div class="price-range-container">
+              <div class="price-range-inputs">
+                <div class="price-input-group">
+                  <label>Min</label>
+                  <input 
+                    type="range" 
+                    min="0" 
+                    max="200" 
+                    step="5"
+                    [(ngModel)]="selectedMinPrice" 
+                    (input)="applyFilters()" 
+                    class="price-range-slider min-price">
+                  <span class="price-value">${{selectedMinPrice}}</span>
+                </div>
+                <div class="price-input-group">
+                  <label>Max</label>
+                  <input 
+                    type="range" 
+                    min="0" 
+                    max="200" 
+                    step="5"
+                    [(ngModel)]="selectedMaxPrice" 
+                    (input)="applyFilters()" 
+                    class="price-range-slider max-price">
+                  <span class="price-value">${{selectedMaxPrice}}</span>
+                </div>
+              </div>
+            </div>
+          </div>
+
+          <!-- Language Preference -->
+          <div class="filter-group">
+            <label class="filter-label">
+              <i class="fas fa-language"></i>
+              Language
+            </label>
+            <select 
+              [(ngModel)]="selectedLanguage" 
+              (change)="applyFilters()" 
+              class="language-select-new">
+              <option value="">Any Language</option>
+              <option value="English">English</option>
+              <option value="French">Français</option>
+              <option value="Arabic">العربية</option>
+              <option value="Spanish">Español</option>
+              <option value="German">Deutsch</option>
+              <option value="Italian">Italiano</option>
+            </select>
+          </div>
+        </div>
+
+        <!-- Active Filters -->
+        <div class="active-filters" *ngIf="hasActiveFilters()">
+          <div class="active-filter" *ngIf="selectedGouvernement">
+            <i class="fas fa-map-marker-alt"></i>
+            {{selectedGouvernement}}
+            <button class="remove-filter" (click)="removeFilter('gouvernement')">×</button>
+          </div>
+          <div class="active-filter" *ngIf="selectedCategory">
+            <i class="fas fa-tag"></i>
+            {{selectedCategory}}
+            <button class="remove-filter" (click)="removeFilter('category')">×</button>
+          </div>
+          <div class="active-filter" *ngIf="selectedMinPrice > 0 || selectedMaxPrice < 200">
+            <i class="fas fa-dollar-sign"></i>
+            ${{selectedMinPrice}} - ${{selectedMaxPrice}}/hour
+            <button class="remove-filter" (click)="removeFilter('price')">×</button>
+          </div>
+          <div class="active-filter" *ngIf="selectedLanguage">
+            <i class="fas fa-language"></i>
+            {{selectedLanguage}}
+            <button class="remove-filter" (click)="removeFilter('language')">×</button>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <div class="guides-section">
+      <div class="micro-card guides-header reveal-card">
+        <div class="micro-header">
+          <div class="micro-icon">
+            <i class="fas fa-users"></i>
+          </div>
+          <h3>Local Guides</h3>
+          <span class="guides-count">{{filteredGuides.length}} available</span>
+        </div>
+      </div>
+
+      <div class="micro-card loading-state reveal-card" *ngIf="loading">
+        <div class="loading-content">
+          <div class="loading-spinner shimmer-animation"></div>
+          <p>Finding guides for you...</p>
+        </div>
+      </div>
+
+      <div class="micro-card empty-state reveal-card" *ngIf="!loading && filteredGuides.length === 0">
+        <div class="empty-content">
+          <div class="empty-icon">
+            <i class="fas fa-search"></i>
+          </div>
+          <h3>No guides found</h3>
+          <p>Try adjusting your filters to find more guides</p>
+          <button class="reset-btn" (click)="clearFilters()">Reset Filters</button>
+        </div>
+      </div>
+
+      <div class="guides-container" *ngIf="!loading && filteredGuides.length > 0">
+        <div class="guide-card micro-card reveal-card" 
+             *ngFor="let guide of paginatedGuides; trackBy: trackByGuideId; let i = index" 
+             [style.animation-delay.s]="i * 0.1"
+             (click)="viewProfile(guide.id)">
+          
+          <div class="guide-cover" [style.background-image]="'url(' + (guide.coverImage || getDefaultCover(guide.category)) + ')'">
+            <div class="guide-overlay"></div>
+            
+            <div class="cover-badges">
+              <span class="cover-badge verified" *ngIf="guide.isVerified" title="Verified">
+                <i class="fas fa-check"></i>
+              </span>
+              <span class="cover-badge ambassador" *ngIf="guide.isAmbassador" title="Ambassador">
+                <i class="fas fa-crown"></i>
+              </span>
+            </div>
+            
+            <button class="cover-favorite-btn float-on-hover" 
+                    (click)="toggleFavorite(guide.id); $event.stopPropagation()" 
+                    [class.active]="guide.isFavorite">
+              <i class="fas fa-heart"></i>
+            </button>
+            
+            <div class="online-indicator" *ngIf="guide.isOnline">
+              <i class="fas fa-circle"></i>
+              <span>Online</span>
+            </div>
+          </div>
+          
+          <div class="guide-content">
+            <div class="guide-avatar-centered">
+              <img [src]="guide.photo" [alt]="guide.name" class="avatar-img-centered">
+            </div>
+            
+            <div class="guide-main-info-centered">
+              <h3 class="guide-name-large">{{guide.name}}</h3>
+              <p class="guide-title">{{guide.category}} Guide</p>
+              <p class="guide-location-new">
+                <i class="fas fa-map-marker-alt"></i>
+                {{guide.location}}
+              </p>
+              
+              <div class="discovery-highlights">
+                <span class="discovery-tag" *ngFor="let specialty of guide.specialties.slice(0, 2)">
+                  <i class="fas fa-compass"></i>
+                  {{specialty}}
+                </span>
+              </div>
+              
+              <p class="guide-description-new">{{guide.headline}}</p>
+              
+              <div class="guide-stats-row">
+                <div class="rating-section">
+                  <div class="stars-new">
+                    <i class="fas fa-star" 
+                       *ngFor="let star of getStarArray(guide.rating)" 
+                       [class.filled]="star <= guide.rating"></i>
+                  </div>
+                  <span class="rating-text-new">{{guide.rating}} ({{guide.reviewCount}})</span>
+                </div>
+                
+                <div class="booking-count">
+                  <i class="fas fa-users"></i>
+                  {{guide.totalBookings}}+ tours
+                </div>
+              </div>
+              
+              <div class="languages-row">
+                <span class="language-flag" *ngFor="let language of guide.languages.slice(0, 3)" 
+                      [title]="language">
+                  {{getLanguageFlag(language)}}
+                </span>
+                <span class="more-languages-new" *ngIf="guide.languages.length > 3">
+                  +{{guide.languages.length - 3}}
+                </span>
+              </div>
+            </div>
+            
+            <div class="guide-footer">
+              <div class="price-section-new">
+                <span class="price-new">${{guide.pricePerHour}}</span>
+                <span class="price-unit-new">/hour</span>
+              </div>
+              <button class="discover-btn hover-grow" (click)="contactGuide(guide.id); $event.stopPropagation()">
+                <i class="fas fa-compass"></i>
+                Discover
+              </button>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- Pagination -->
+      <div class="pagination-section" *ngIf="!loading && filteredGuides.length > 0">
+        <div class="pagination-info">
+          Showing {{(currentPage - 1) * guidesPerPage + 1}} - {{Math.min(currentPage * guidesPerPage, filteredGuides.length)}} of {{filteredGuides.length}} guides
+        </div>
+        
+        <div class="pagination-controls">
+          <button class="page-btn" 
+                  [disabled]="currentPage === 1" 
+                  (click)="goToPage(currentPage - 1)">
+            <i class="fas fa-chevron-left"></i>
+          </button>
+          
+          <button class="page-number" 
+                  *ngFor="let page of getPageNumbers()" 
+                  [class.active]="page === currentPage"
+                  (click)="goToPage(page)">
+            {{page}}
+          </button>
+          
+          <button class="page-btn" 
+                  [disabled]="currentPage === totalPages" 
+                  (click)="goToPage(currentPage + 1)">
+            <i class="fas fa-chevron-right"></i>
+          </button>
+        </div>
+      </div>
+    </div>
+
+    <!-- Right Column - Empty for now -->
+    <div class="right-column">
+      <!-- Reserved for future content -->
+    </div>
+  </div>
+</div>
+
+<!-- Profile Modal -->
+<div class="profile-modal-overlay" 
+     *ngIf="showProfileModal" 
+     (click)="closeProfileModal()">
+  <div class="profile-modal" (click)="preventModalClose($event)">
+    <div class="profile-modal-header">
+      <button class="profile-modal-close" (click)="closeProfileModal()">
+        <i class="fas fa-times"></i>
+      </button>
+    </div>
+    
+    <div class="profile-modal-content" *ngIf="selectedProfileForModal">
+      <!-- Profile Hero Section -->
+      <div class="profile-hero">
+        <img [src]="selectedProfileForModal.photo" 
+             [alt]="selectedProfileForModal.name" 
+             class="profile-avatar-large">
+        
+        <div class="profile-main-info">
+          <h2 class="profile-name-large">{{selectedProfileForModal.name}}</h2>
+          
+          <div class="profile-location-large">
+            <i class="fas fa-map-marker-alt"></i>
+            {{selectedProfileForModal.location}}
+          </div>
+          
+          <div class="profile-rating-large">
+            <div class="stars">
+              <i class="fas fa-star" 
+                 *ngFor="let star of getStarArray(selectedProfileForModal.rating)" 
+                 [class.filled]="star <= selectedProfileForModal.rating"></i>
+            </div>
+            <span>{{selectedProfileForModal.rating}} ({{selectedProfileForModal.reviewCount}} reviews)</span>
+          </div>
+          
+          <div class="profile-badges-large">
+            <span class="profile-badge-large verified" *ngIf="selectedProfileForModal.isVerified">
+              <i class="fas fa-check"></i>
+              Verified Guide
+            </span>
+            <span class="profile-badge-large ambassador" *ngIf="selectedProfileForModal.isAmbassador">
+              <i class="fas fa-crown"></i>
+              Ambassador
+            </span>
+          </div>
+          
+          <div class="profile-price-large">
+            <span style="font-size: 24px; font-weight: 700; color: #e07a5f;">
+              ${{selectedProfileForModal.pricePerHour}}
+            </span>
+            <span style="color: #718096;">/hour</span>
+          </div>
+        </div>
+      </div>
+      
+      <!-- About Section -->
+      <div class="profile-description">
+        <h3><i class="fas fa-user"></i> About Me</h3>
+        <p>{{selectedProfileForModal.aboutMe || selectedProfileForModal.headline}}</p>
+      </div>
+      
+      <!-- Details Grid -->
+      <div class="profile-details-grid">
+        <!-- Languages -->
+        <div class="profile-detail-section">
+          <h4><i class="fas fa-language"></i> Languages</h4>
+          <div class="profile-languages-list">
+            <span class="profile-tag" *ngFor="let language of selectedProfileForModal.languages">
+              {{getLanguageFlag(language)}} {{language}}
+            </span>
+          </div>
+        </div>
+        
+        <!-- Specialties -->
+        <div class="profile-detail-section">
+          <h4><i class="fas fa-star"></i> Specialties</h4>
+          <div class="profile-specialties-list">
+            <span class="profile-tag" *ngFor="let specialty of selectedProfileForModal.specialties">
+              {{specialty}}
+            </span>
+          </div>
+        </div>
+        
+        <!-- Stats -->
+        <div class="profile-detail-section">
+          <h4><i class="fas fa-chart-line"></i> Stats</h4>
+          <div style="display: flex; flex-direction: column; gap: 8px;">
+            <div style="display: flex; justify-content: space-between;">
+              <span>Total Bookings:</span>
+              <strong>{{selectedProfileForModal.totalBookings}}+</strong>
+            </div>
+            <div style="display: flex; justify-content: space-between;">
+              <span>Response Time:</span>
+              <strong>{{selectedProfileForModal.responseTime}}</strong>
+            </div>
+            <div style="display: flex; justify-content: space-between;">
+              <span>Online Status:</span>
+              <strong [style.color]="selectedProfileForModal.isOnline ? '#22c55e' : '#718096'">
+                {{selectedProfileForModal.isOnline ? 'Online' : 'Offline'}}
+              </strong>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+    
+    <!-- Modal Actions -->
+    <div class="profile-modal-actions">
+      <button class="profile-action-btn secondary" (click)="toggleFavorite(selectedProfileForModal!.id)">
+        <i class="fas fa-heart" [class.filled]="selectedProfileForModal?.isFavorite"></i>
+        {{selectedProfileForModal?.isFavorite ? 'Saved' : 'Save'}}
+      </button>
+      <button class="profile-action-btn primary" (click)="contactGuide(selectedProfileForModal!.id)">
+        <i class="fas fa-message"></i>
+        Contact Guide
+      </button>
+    </div>
+  </div>
+</div>

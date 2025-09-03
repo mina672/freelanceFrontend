@@ -1,0 +1,267 @@
+<div class="page">
+  <div class="container">
+    <!-- Header -->
+    <div class="page-header">
+  <h1 class="page-title">Booking Management</h1>
+  <p class="page-subtitle">Tracking and moderation of LocaLink bookings</p>
+    </div>
+
+    <!-- Stats Cards -->
+    <div class="stats-grid">
+      <div class="stat-card">
+        <div class="stat-content">
+          <div class="stat-info">
+            <h3>Pending</h3>
+            <p class="stat-number pending">{{ pendingCount }}</p>
+          </div>
+          <div class="stat-icon">⏰</div>
+        </div>
+      </div>
+      <div class="stat-card">
+        <div class="stat-content">
+          <div class="stat-info">
+            <h3>Confirmed</h3>
+            <p class="stat-number confirmed">{{ confirmedCount }}</p>
+          </div>
+          <div class="stat-icon">✅</div>
+        </div>
+      </div>
+      <div class="stat-card">
+        <div class="stat-content">
+          <div class="stat-info">
+            <h3>Completed</h3>
+            <p class="stat-number completed">{{ completedCount }}</p>
+          </div>
+          <div class="stat-icon">⭐</div>
+        </div>
+      </div>
+      <div class="stat-card">
+        <div class="stat-content">
+          <div class="stat-info">
+            <h3>Total Revenue</h3>
+            <p class="stat-number revenue">{{ totalRevenue }} TND</p>
+          </div>
+          <div class="stat-icon">💰</div>
+        </div>
+      </div>
+    </div>
+
+    <!-- Filters -->
+    <div class="filters">
+      <button
+        *ngFor="let status of filterOptions"
+        (click)="setFilter(status.value)"
+        class="filter-btn"
+        [class.active]="filter === status.value"
+        type="button"
+      >
+        {{ status.label }}
+        <span class="count">({{ status.count }})</span>
+      </button>
+    </div>
+
+    <!-- Bookings List -->
+    <div class="bookings-container">
+      <div *ngFor="let booking of filteredBookings" class="booking-card">
+        <div class="booking-header">
+          <div class="booking-left">
+            <h3 class="activity-title">{{ booking.activity }}</h3>
+            <span class="status-badge" [ngClass]="booking.status">
+              <span *ngIf="booking.status === 'pending'">⏰</span>
+              <span *ngIf="booking.status === 'confirmed'">✅</span>
+              <span *ngIf="booking.status === 'completed'">⭐</span>
+              <span *ngIf="booking.status === 'cancelled'">❌</span>
+              {{ getStatusLabel(booking.status) }}
+            </span>
+          </div>
+          <div class="booking-right">
+            <p class="price">{{ booking.price }} TND</p>
+            <p class="tourist-name">Tourist: {{ booking.tourist.name }}</p>
+          </div>
+        </div>
+
+        <div class="local-info">
+          <img [src]="booking.local.photo" [alt]="booking.local.name" class="avatar">
+          <span class="local-name">{{ booking.local.name }}</span>
+          <span *ngIf="booking.local.verified" class="chip verified">Verified</span>
+          <span *ngIf="booking.local.ambassador" class="chip ambassador">Ambassador</span>
+        </div>
+
+        <div class="booking-details">
+          <div class="detail-item">
+            <span>📅</span>
+            <span>{{ booking.date }} à {{ booking.time }}</span>
+          </div>
+          <div class="detail-item">
+            <span>👥</span>
+            <span>{{ booking.groupSize }} participant{{ booking.groupSize > 1 ? 's' : '' }}</span>
+          </div>
+          <div class="detail-item">
+            <span>📍</span>
+            <span>{{ booking.location }}</span>
+          </div>
+        </div>
+
+        <div class="actions">
+          <button (click)="openBookingDetails(booking)" class="btn btn-outline" type="button">
+            <span>👁️</span>
+            View Details
+          </button>
+          <button 
+            *ngIf="booking.status === 'pending'"
+            (click)="updateBookingStatus(booking.id, 'confirmed')"
+            class="btn btn-success" 
+            type="button">
+            <span>✓</span>
+            Confirm
+          </button>
+          <button 
+            *ngIf="booking.status === 'pending'"
+            (click)="updateBookingStatus(booking.id, 'cancelled')"
+            class="btn btn-danger" 
+            type="button">
+            <span>✗</span>
+            Cancel
+          </button>
+          <button 
+            *ngIf="booking.status === 'confirmed'"
+            (click)="updateBookingStatus(booking.id, 'completed')"
+            class="btn btn-brand" 
+            type="button">
+            <span>⭐</span>
+            Mark Completed
+          </button>
+        </div>
+
+        <div *ngIf="booking.comments" class="comment">
+          <span class="comment-label">Comment:</span> "{{ booking.comments }}"
+        </div>
+      </div>
+    </div>
+
+    <!-- Empty State -->
+    <div *ngIf="filteredBookings.length === 0" class="empty-state">
+      <div class="empty-icon">📅</div>
+      <h3 class="empty-title">No bookings</h3>
+      <p class="empty-text">
+        {{ filter === 'all' ? 'No bookings at the moment.' : 'No bookings with status "' + filter + '".' }}
+      </p>
+    </div>
+  </div>
+</div>
+
+<!-- Modal for details -->
+<div *ngIf="selectedBooking" class="modal-backdrop" (click)="closeModal($event)">
+  <div class="modal" (click)="$event.stopPropagation()">
+    <div class="modal-header">
+  <h2 class="modal-title">Booking Details #{{ selectedBooking.id }}</h2>
+      <button (click)="closeModal()" class="close-btn" type="button">✕</button>
+    </div>
+
+    <div class="modal-content">
+      <!-- Status -->
+      <div>
+        <span class="status-badge" [ngClass]="selectedBooking.status">
+          <span *ngIf="selectedBooking.status === 'pending'">⏰</span>
+          <span *ngIf="selectedBooking.status === 'confirmed'">✅</span>
+          <span *ngIf="selectedBooking.status === 'completed'">⭐</span>
+          <span *ngIf="selectedBooking.status === 'cancelled'">❌</span>
+          {{ getStatusLabel(selectedBooking.status) }}
+        </span>
+      </div>
+
+      <!-- Tourist Info -->
+      <div class="info-card">
+        <h3 class="info-title">
+          <span>👤</span>
+          Tourist Information
+        </h3>
+        <div class="info-grid">
+          <div class="info-row">
+            <span class="info-label">Name:</span>
+            <span>{{ selectedBooking.tourist.name }}</span>
+          </div>
+          <div class="info-row">
+            <span class="info-label">Email:</span>
+            <span>{{ selectedBooking.tourist.email }}</span>
+          </div>
+          <div class="info-row">
+            <span class="info-label">Booking Date:</span>
+            <span>{{ selectedBooking.bookingDate }}</span>
+          </div>
+        </div>
+      </div>
+
+      <!-- Local Info -->
+      <div class="info-card">
+        <h3 class="info-title">
+          <img [src]="selectedBooking.local.photo" [alt]="selectedBooking.local.name" class="avatar">
+          Local Guide
+        </h3>
+        <div class="info-grid">
+          <div class="info-row">
+            <span class="info-label">Name:</span>
+            <span>{{ selectedBooking.local.name }}</span>
+            <span *ngIf="selectedBooking.local.verified" class="chip verified">Verified</span>
+            <span *ngIf="selectedBooking.local.ambassador" class="chip ambassador">Ambassador</span>
+          </div>
+        </div>
+      </div>
+
+      <!-- Activity Details -->
+      <div class="info-card">
+  <h3 class="info-title">Activity Details</h3>
+        <div class="info-grid">
+          <div class="info-row">
+            <span class="info-label">Activity:</span>
+            <span>{{ selectedBooking.activity }}</span>
+          </div>
+          <div class="info-row">
+            <span class="info-label">Price:</span>
+            <span>{{ selectedBooking.price }} TND</span>
+          </div>
+          <div class="info-row">
+            <span class="info-label">Date:</span>
+            <span>📅 {{ selectedBooking.date }} à {{ selectedBooking.time }}</span>
+          </div>
+          <div class="info-row">
+            <span class="info-label">Duration:</span>
+            <span>{{ selectedBooking.duration }}</span>
+          </div>
+          <div class="info-row">
+            <span class="info-label">Participants:</span>
+            <span>👥 {{ selectedBooking.groupSize }}</span>
+          </div>
+          <div class="info-row">
+            <span class="info-label">Location:</span>
+            <span>📍 {{ selectedBooking.location }}</span>
+          </div>
+        </div>
+      </div>
+
+      <!-- Comments -->
+      <div *ngIf="selectedBooking.comments" class="info-card">
+        <h3 class="info-title">Tourist Comments</h3>
+        <p class="comment">"{{ selectedBooking.comments }}"</p>
+      </div>
+
+      <!-- Actions -->
+      <div *ngIf="selectedBooking.status === 'pending'" class="modal-actions">
+        <button 
+          (click)="updateBookingStatus(selectedBooking.id, 'confirmed'); closeModal()" 
+          class="btn btn-success"
+          type="button">
+          <span>✓</span>
+          Confirm
+        </button>
+        <button 
+          (click)="updateBookingStatus(selectedBooking.id, 'cancelled'); closeModal()" 
+          class="btn btn-danger"
+          type="button">
+          <span>✗</span>
+          Cancel
+        </button>
+      </div>
+    </div>
+  </div>
+</div>
